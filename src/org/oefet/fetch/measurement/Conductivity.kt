@@ -80,6 +80,10 @@ class Conductivity : FetChMeasurement("Conductivity Measurement", "Cond", "FPP C
         results.setAttribute("Delay Time", "$delTime ms")
         results.setAttribute("Used FPP", isFPP)
 
+        if (holdG) {
+            results.setAttribute("Gate Voltage", "$gateV V")
+        }
+
         results.setAttribute("Sweep Type", when(type) {
             TYPE_CURRENT -> "Current"
             TYPE_VOLTAGE -> "Voltage"

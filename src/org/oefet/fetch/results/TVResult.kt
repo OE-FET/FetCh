@@ -19,6 +19,7 @@ class TVResult(data: ResultTable) : FetChResult("Thermal Voltage Measurement", "
 
     private val possibleParameters = listOf(
         Device::class,
+        Gate::class,
         Length::class,
         FPPSeparation::class,
         Width::class,

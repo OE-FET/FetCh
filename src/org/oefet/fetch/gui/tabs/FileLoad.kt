@@ -9,15 +9,19 @@ import jisa.results.ResultList
 import jisa.results.ResultTable
 import org.oefet.fetch.Measurements
 import org.oefet.fetch.Settings
+import org.oefet.fetch.analysis.ThermoelectricPairing
 import org.oefet.fetch.analysis.UnknownResultException
 import org.oefet.fetch.quantities.DoubleQuantity
 import org.oefet.fetch.quantities.MaxLinMobility
 import org.oefet.fetch.quantities.MaxSatMobility
+import org.oefet.fetch.quantities.PowerFactor
 import org.oefet.fetch.quantities.Quantity
 import org.oefet.fetch.results.FetChResult
 import java.io.File
 import java.util.*
 import kotlin.reflect.KClass
+import kotlin.math.pow
+import kotlin.math.sqrt
 
 /**
  * Page for loading in and viewing previous results
@@ -265,7 +269,35 @@ object FileLoad : BorderDisplay("Results") {
             list += result.calculateHybrids(list)
         }
 
+        list += calculatePowerFactors(list)
+
         return list
+
+    }
+
+    private fun calculatePowerFactors(quantities: List<Quantity<*>>): List<PowerFactor> {
+
+        return ThermoelectricPairing.find(quantities).mapNotNull { pair ->
+
+            // Conductivity is stored in S/cm, while the reported power factor is in W/(m K^2).
+            val value = 100.0 * pair.seebeck.value.pow(2) * pair.conductivity.value
+            val error = sqrt(
+                (200.0 * pair.seebeck.value * pair.conductivity.value * pair.seebeck.error).pow(2)
+                    + (100.0 * pair.seebeck.value.pow(2) * pair.conductivity.error).pow(2)
+            )
+
+            if (!value.isFinite() || !error.isFinite()) {
+                null
+            } else {
+                PowerFactor(
+                    value,
+                    error,
+                    ThermoelectricPairing.parametersForPowerFactor(pair),
+                    (pair.seebeck.possibleParameters + pair.conductivity.possibleParameters).distinct()
+                )
+            }
+
+        }
 
     }
 
@@ -294,8 +326,9 @@ object FileLoad : BorderDisplay("Results") {
 
         fileList.setOnChange {  }
 
-        // Iterate over paths in alphabetical order
-        paths.parallelStream().forEach { path ->
+        // Preserve the supplied order because named legacy data sets may be
+        // paired one-to-one when gate metadata is unavailable.
+        paths.forEach { path ->
 
             try {
 
@@ -354,7 +387,7 @@ object FileLoad : BorderDisplay("Results") {
 
         // Add all files in the directory the user selects (filtering out "files" that are actually directories).
         val folder = GUI.directorySelect() ?: return
-        val files  = File(folder).listFiles { f -> !f.isDirectory }?.map { it.absolutePath } ?: return
+        val files  = File(folder).listFiles { f -> !f.isDirectory }?.map { it.absolutePath }?.sorted() ?: return
         loadFiles(files)
 
     }

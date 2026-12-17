@@ -6,6 +6,8 @@ import jisa.gui.*
 import jisa.results.ResultTable
 import org.oefet.fetch.Settings
 import org.oefet.fetch.analysis.Analysis
+import org.oefet.fetch.analysis.PowerFactorAnalysis
+import org.oefet.fetch.analysis.SeebeckConductivityAnalysis
 import org.oefet.fetch.analysis.SpecificAnalysis
 import org.oefet.fetch.quantities.*
 
@@ -30,6 +32,20 @@ object Analysis : BorderDisplay("Analysis") {
             "Automatic Analysis",
             "Automatically determines what to plot",
             Icon.LIGHTBULB.blackImage
+        )
+
+        sidebar.add(
+            SeebeckConductivityAnalysis(),
+            "Seebeck vs Conductivity",
+            "Plot Seebeck coefficient against conductivity",
+            Icon.PLOT.blackImage
+        )
+
+        sidebar.add(
+            PowerFactorAnalysis(),
+            "Power Factor",
+            "Plot power factor against gate voltage",
+            Icon.PLOT.blackImage
         )
 
         sidebar.add(

@@ -24,6 +24,7 @@ class CondResult(data: ResultTable) : FetChResult("Conductivity Measurement", "F
         Temperature::class,
         Repeat::class,
         Time::class,
+        Gate::class,
         Length::class,
         FPPSeparation::class,
         Width::class,
@@ -41,6 +42,20 @@ class CondResult(data: ResultTable) : FetChResult("Conductivity Measurement", "F
         val error   = abs(fit.gradientError * size / (width * thickness) / 100.0)
 
         addParameter(FourPointProbe(usedFPP))
+
+        // A conductivity file may contain a gate-voltage sweep as metadata in
+        // the SG Voltage column. Store its measured mean so it can be paired
+        // with the corresponding Seebeck point during thermoelectric analysis.
+        val measuredGateVoltage = SG_VOLTAGE?.let { data.mean(it) } ?: Double.NaN
+        val gateVoltage = when {
+            measuredGateVoltage.isFinite() -> measuredGateVoltage
+            else -> data.getAttribute("Gate Voltage")?.removeSuffix("V")?.trim()?.toDoubleOrNull() ?: voltage
+        }
+
+        if (gateVoltage.isFinite()) {
+            addParameter(Gate(gateVoltage, 0.0))
+        }
+
         addQuantity(Conductivity(value, error, parameters, possibleParameters))
 
     }
